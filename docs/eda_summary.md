@@ -130,10 +130,11 @@
 ## 3. Воспроизведение
 
 ```bash
-uv sync
-uv run python build_eda_nb.py     # собрать notebooks/01_eda.ipynb (или взять из git)
-uv run python exec_eda_nb.py      # исполнить ноутбук в .venv проекта
+uv sync                                  # окружение и зависимости
+# положить три файла дампа в data/buh_dump/
+uv run python src/funds/load.py          # data/buh_dump/*.xlsx -> data/processed/funds.parquet
+# ноутбук уже исполнен и лежит в notebooks/01_eda.ipynb; перезапуск при необходимости:
+uv run jupyter nbconvert --to notebook --execute notebooks/01_eda.ipynb --inplace
 ```
 
-(Скрипты сборки/исполнения — служебные, в репозитории не обязательны: ноутбук уже
-исполнен и лежит в `notebooks/01_eda.ipynb`.)
+Ноутбук также можно открыть в Jupyter (`uv run jupyter lab`) и выполнить вручную.
