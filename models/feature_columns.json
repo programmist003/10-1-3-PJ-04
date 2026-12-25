@@ -15,6 +15,6 @@
     "staff_present"
   ],
   "target": "target_clf",
-  "threshold": 0.5,
-  "estimator_name": "RandomForest (300 деревьев)"
+  "threshold": 0.23,
+  "estimator_name": "RandomForest tuned (Optuna)"
 }

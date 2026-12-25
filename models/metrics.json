@@ -2,7 +2,7 @@
   "seed": 42,
   "n_splits": 5,
   "test_size": 0.2,
-  "threshold": 0.5,
+  "threshold": 0.23,
   "data": {
     "n_clf": 1351,
     "pos_clf": 386,
@@ -169,6 +169,52 @@
         "pr_auc": 0.526058821924308,
         "f1": 0.29906542056074764
       }
+    },
+    "RandomForest tuned (Optuna)": {
+      "cv": {
+        "roc_auc": [
+          0.773175053397158,
+          0.051952594411771864
+        ],
+        "pr_auc": [
+          0.5771311219358111,
+          0.06448289344193295
+        ],
+        "f1": [
+          0.3398996412985426,
+          0.03603389860582658
+        ]
+      },
+      "holdout": {
+        "roc_auc": 0.7541504886865711,
+        "pr_auc": 0.5207717615868885,
+        "f1": 0.2653061224489796,
+        "precision": 0.6190476190476191,
+        "recall": 0.16883116883116883
+      }
+    },
+    "HistGradientBoosting tuned (Optuna)": {
+      "cv": {
+        "roc_auc": [
+          0.7549135687157897,
+          0.05050076331684164
+        ],
+        "pr_auc": [
+          0.5432658446473362,
+          0.06061687554949203
+        ],
+        "f1": [
+          0.3470657785220892,
+          0.05170161222696067
+        ]
+      },
+      "holdout": {
+        "roc_auc": 0.7485272459499264,
+        "pr_auc": 0.5038787358231295,
+        "f1": 0.34782608695652173,
+        "precision": 0.5263157894736842,
+        "recall": 0.2597402597402597
+      }
     }
   },
   "regression": {
@@ -299,7 +345,7 @@
       }
     }
   },
-  "best_classifier": "RandomForest (300 деревьев)",
+  "best_classifier": "RandomForest tuned (Optuna)",
   "group_check_roc_auc": {
     "LogReg baseline (простые признаки)": {
       "roc_auc": 0.6416358035289818,
@@ -339,5 +385,107 @@
     "share_target_expenses": -0.002182353728745623,
     "okopf_70403": -0.0024501271923953794,
     "okopf_70401": -0.002674387468202033
+  },
+  "optuna": {
+    "sampler": "TPESampler(seed=42)",
+    "n_trials": 30,
+    "n_jobs": 1,
+    "cv_scheme": "5-fold StratifiedKFold, shuffle, seed=42, ROC-AUC",
+    "search_space_version": "explain-v1",
+    "studies": {
+      "RandomForest": {
+        "n_trials": 30,
+        "best_params": {
+          "max_depth": 9,
+          "n_estimators": 350,
+          "min_samples_leaf": 1,
+          "max_features": "log2"
+        },
+        "untuned_cv_roc_auc": 0.7654863433763487,
+        "best_cv_roc_auc": 0.773175053397158,
+        "delta_cv_roc_auc": 0.007688710020809286
+      },
+      "HistGradientBoosting": {
+        "n_trials": 30,
+        "best_params": {
+          "learning_rate": 0.01809063151515255,
+          "max_iter": 300,
+          "max_leaf_nodes": 16,
+          "l2_regularization": 4.155501933370929
+        },
+        "untuned_cv_roc_auc": 0.748244795923273,
+        "best_cv_roc_auc": 0.7549135687157897,
+        "delta_cv_roc_auc": 0.006668772792516764
+      }
+    },
+    "selected_model": "RandomForest tuned (Optuna)",
+    "selected_cv_roc_auc": 0.773175053397158,
+    "previous_best_model": "RandomForest (300 деревьев)",
+    "previous_best_cv_roc_auc": 0.7654863433763487,
+    "improved_over_previous_best": true
+  },
+  "threshold_tuning": {
+    "method": "OOF 5-fold CV on train, grid 0.05..0.95 step 0.01, maximize F1",
+    "threshold_default": 0.5,
+    "threshold_selected": 0.23,
+    "oof_f1_at_default": 0.3405275779376499,
+    "oof_f1_at_selected": 0.5731584258324924,
+    "holdout_at_default": {
+      "roc_auc": 0.7541504886865711,
+      "pr_auc": 0.5207717615868885,
+      "f1": 0.2653061224489796,
+      "precision": 0.6190476190476191,
+      "recall": 0.16883116883116883
+    },
+    "holdout_at_selected": {
+      "roc_auc": 0.7541504886865711,
+      "pr_auc": 0.5207717615868885,
+      "f1": 0.5806451612903226,
+      "precision": 0.42105263157894735,
+      "recall": 0.935064935064935
+    }
+  },
+  "shap": {
+    "explainer": "TreeExplainer",
+    "note": "",
+    "n_rows_explained": 271,
+    "mean_abs_shap": {
+      "log_rest": 0.06263429379750968,
+      "log_share_rest": 0.0424061568662456,
+      "log_income": 0.04148197210377941,
+      "share_admin_expenses": 0.02823832383350254,
+      "okopf_70403": 0.017495896450275123,
+      "year": 0.014464071998650884,
+      "reported": 0.0117346622418984,
+      "okopf_70401": 0.010459044474445268,
+      "is_moscow": 0.010056326495967594,
+      "share_target_expenses": 0.007072520362103948,
+      "staff_present": 0.002984747237934648,
+      "okopf_other": 0.0023348690775689017,
+      "staff_mid": 0.0016571433894468262
+    },
+    "direction_rho_spearman": {
+      "log_income": -0.6855828351479638,
+      "log_rest": -0.772492506260113,
+      "share_target_expenses": -0.17425700714602252,
+      "share_admin_expenses": 0.7923767106143623,
+      "log_share_rest": -0.6226153103497006,
+      "okopf_70401": -0.6250785355294445,
+      "okopf_70403": 0.7821422986084621,
+      "okopf_other": -0.2548734175667383,
+      "is_moscow": -0.39429726848704416,
+      "year": 0.6003160119442577,
+      "reported": -0.8265368185804867,
+      "staff_mid": -0.20888492825863095,
+      "staff_present": -0.35295638050237943
+    },
+    "top5_features": [
+      "log_rest",
+      "log_share_rest",
+      "log_income",
+      "share_admin_expenses",
+      "okopf_70403"
+    ],
+    "permutation_top5_overlap": 4
   }
 }
