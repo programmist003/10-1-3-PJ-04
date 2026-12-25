@@ -46,16 +46,27 @@
 ├── docs/
 │   ├── data_quality.md    # отчёт о качестве данных
 │   ├── eda_summary.md     # разведочный анализ (EDA)
-│   └── ml_report.md       # ML: признаки, baseline, сравнение моделей
+│   ├── ml_report.md       # ML: признаки, baseline, сравнение моделей
+│   └── interpretation.md  # тюнинг, SHAP-интерпретация, подбор порога
 ├── models/
-│   ├── model.joblib       # лучшая классификационная модель (RandomForest)
+│   ├── model.joblib       # лучшая модель (RandomForest tuned, порог 0.23)
 │   ├── feature_columns.json  # список и порядок признаков для сервиса
 │   └── metrics.json       # метрики CV/holdout и важности признаков
+├── notebooks/
+│   └── 01_eda.ipynb       # ноутбук EDA: графики и статтесты
+├── figures/
+│   ├── roc_curve.png      # ROC-кривая выбранной модели
+│   └── shap_summary.png   # SHAP-сводка по признакам
 ├── src/funds/
 │   ├── load.py            # загрузка XLSX -> data/processed/funds.parquet
 │   ├── qc.py              # сборка docs/data_quality.md
 │   ├── features.py        # панель «фонд × год»: признаки и цели
-│   └── train.py           # обучение и сравнение моделей -> models/ + docs/ml_report.md
+│   ├── train.py           # обучение и сравнение моделей -> models/ + docs/ml_report.md
+│   ├── explain.py         # Optuna-тюнинг, SHAP, подбор порога -> models/ + docs/
+│   ├── serve.py           # FastAPI-сервис скоринга: GET /health, POST /predict
+│   └── cli.py             # CLI скоринга: JSON / JSONL / CSV
+├── tests/
+│   └── test_service.py    # pytest: API через TestClient и CLI
 └── data/                  # не входит в git: исходные XLSX и parquet
     ├── buh_dump/          # исходные выгрузки
     └── processed/         # funds.parquet
@@ -73,12 +84,23 @@
    `src/funds/qc.py` собирает `docs/data_quality.md`: объёмы, дубликаты по
    ОГРН, распределение статусов и ОКОПФ, заполненность ключевых показателей по
    годам 2017–2021, топ пропусков среди финансовых колонок, особенности дампа.
-3. **Разведочный анализ данных (EDA)**: описательные статистики, распределения
-   и динамика показателей, выбросы, проверка гипотез по двум исследовательским
-   вопросам брифа (следующий этап).
-4. **Формулировка выводов и оформление результатов** проекта: ответы на
-   вопросы о численности работников, закредитованности и финансовой
-   устойчивости фондов.
+3. **Разведочный анализ данных (EDA)** (сделано).
+   `notebooks/01_eda.ipynb` и `docs/eda_summary.md`: описательные статистики,
+   распределения и динамика показателей, выбросы, статтесты по исследовательским
+   вопросам брифа.
+4. **ML-модели** (сделано).
+   `src/funds/features.py` собирает панель «фонд × год» из 13 признаков (утечки
+   исключены), `src/funds/train.py` обучает baseline и сравнивает модели
+   (цель A — классификация «закредитован», цель B — регрессия); результаты — в
+   `docs/ml_report.md` и `models/`.
+5. **Тюнинг, интерпретация и порог** (сделано).
+   `src/funds/explain.py`: Optuna-тюнинг, SHAP-интерпретация и подбор порога
+   (выбрана RandomForest tuned, порог 0.23); итоги — в `docs/interpretation.md`
+   и `figures/`.
+6. **Сервис скоринга** (сделано).
+   `src/funds/serve.py` (FastAPI) и `src/funds/cli.py` поверх сохранённой
+   модели `models/model.joblib`, тесты — `tests/test_service.py`; инструкция —
+   в разделе «Сервис скоринга» ниже.
 
 ## Как воспроизвести
 
@@ -90,10 +112,75 @@ uv sync                             # окружение .venv и зависим
 uv run python src/funds/load.py     # data/buh_dump/*.xlsx -> data/processed/funds.parquet
 uv run python src/funds/qc.py       # data/processed/funds.parquet -> docs/data_quality.md
 uv run python src/funds/train.py    # панель -> модели -> models/ + docs/ml_report.md
+uv run python src/funds/explain.py  # Optuna-тюнинг + SHAP + порог -> models/ + docs/
 ```
 
 `load.py` печатает краткую сводку: число строк и колонок по источникам, топ-10
 колонок по доле пропусков, состав типов и размер результата.
+
+## Сервис скоринга
+
+Скоринг вероятности того, что фонд закредитован (цель `target_clf` — долговая
+нагрузка > 1.0), по сохранённой модели `models/model.joblib` (RandomForest
+tuned (Optuna), порог 0.23). Модель загружается один раз при старте сервиса,
+работает полностью офлайн; набор и порядок 13 признаков берутся из
+`models/feature_columns.json`.
+
+### Запуск сервиса
+
+```bash
+uv sync                                              # окружение и зависимости
+uv run python src/funds/serve.py                     # http://127.0.0.1:8000
+# или явно через uvicorn:
+uv run uvicorn src.funds.serve:app --host 127.0.0.1 --port 8000
+```
+
+Сервис слушает только `127.0.0.1` (наружу не открывается).
+
+### API
+
+- `GET /health` → `{"status": "ok"}`.
+- `POST /predict` — JSON с 13 признаками. Все признаки обязательны; лишние поля
+  игнорируются; нечисловые значения и пропуск признака → HTTP 422.
+  Ответ: `probability` (predict_proba[1]), `prediction` (1, если
+  `probability >= threshold`), `threshold` (из модели, 0.23), `model`.
+
+Пример запроса (синтетические значения, не реальный фонд):
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"log_income": 14.0, "log_rest": 12.0, "share_target_expenses": 0.85, "share_admin_expenses": 0.12, "log_share_rest": 0.13, "okopf_70401": 0, "okopf_70403": 0, "okopf_other": 1, "is_moscow": 1, "year": 2021, "reported": 1, "staff_mid": 10.0, "staff_present": 0}'
+```
+
+Пример ответа:
+
+```json
+{"probability": 0.16816193116927763, "prediction": 0, "threshold": 0.23, "model": "RandomForest tuned (Optuna)"}
+```
+
+### CLI
+
+```bash
+uv run python src/funds/cli.py fund.json        # один фонд (JSON-объект)
+uv run python src/funds/cli.py funds.jsonl      # по фонду на строку
+uv run python src/funds/cli.py funds.csv        # колонки = 13 признаков
+```
+
+Пример вывода (`fund.json` — тот же синтетический объект, что и в curl-примере):
+
+```
+фонд #1: probability=0.168162 prediction=0 threshold=0.23 model=RandomForest tuned (Optuna)
+```
+
+Код возврата 0 при успехе, 2 — при ошибке во входных данных (например, не
+хватает признака).
+
+### Тесты
+
+```bash
+uv run pytest -q     # tests/test_service.py: /health, /predict, 422 и CLI без запуска сервера
+```
 
 ## Основные наблюдения по качеству данных
 

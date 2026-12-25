@@ -17,4 +17,16 @@ dependencies = [
     "joblib>=1.6.0",
     "optuna>=5.1.0",
     "shap>=0.51.0",
+    "fastapi>=0.168.5",
+    "uvicorn>=0.30",
+    "httpx>=0.29.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
