@@ -1,0 +1,10 @@
+[project]
+name = "funds-analysis"
+version = "0.1.0"
+description = "Итоговый проект SkillFactory (бриф 4): анализ отчётности российских фондов, 2017-2021"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.0",
+    "openpyxl>=3.1",
+    "pyarrow>=14.0",
+]
