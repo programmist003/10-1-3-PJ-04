@@ -1,0 +1,20 @@
+{
+  "feature_columns": [
+    "log_income",
+    "log_rest",
+    "share_target_expenses",
+    "share_admin_expenses",
+    "log_share_rest",
+    "okopf_70401",
+    "okopf_70403",
+    "okopf_other",
+    "is_moscow",
+    "year",
+    "reported",
+    "staff_mid",
+    "staff_present"
+  ],
+  "target": "target_clf",
+  "threshold": 0.5,
+  "estimator_name": "RandomForest (300 деревьев)"
+}

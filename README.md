@@ -44,10 +44,18 @@
 ├── README.md              # описание проекта
 ├── pyproject.toml         # зависимости (uv, Python 3.11)
 ├── docs/
-│   └── data_quality.md    # отчёт о качестве данных
+│   ├── data_quality.md    # отчёт о качестве данных
+│   ├── eda_summary.md     # разведочный анализ (EDA)
+│   └── ml_report.md       # ML: признаки, baseline, сравнение моделей
+├── models/
+│   ├── model.joblib       # лучшая классификационная модель (RandomForest)
+│   ├── feature_columns.json  # список и порядок признаков для сервиса
+│   └── metrics.json       # метрики CV/holdout и важности признаков
 ├── src/funds/
 │   ├── load.py            # загрузка XLSX -> data/processed/funds.parquet
-│   └── qc.py              # сборка docs/data_quality.md
+│   ├── qc.py              # сборка docs/data_quality.md
+│   ├── features.py        # панель «фонд × год»: признаки и цели
+│   └── train.py           # обучение и сравнение моделей -> models/ + docs/ml_report.md
 └── data/                  # не входит в git: исходные XLSX и parquet
     ├── buh_dump/          # исходные выгрузки
     └── processed/         # funds.parquet
@@ -81,6 +89,7 @@ uv sync                             # окружение .venv и зависим
 # положить три файла дампа в data/buh_dump/
 uv run python src/funds/load.py     # data/buh_dump/*.xlsx -> data/processed/funds.parquet
 uv run python src/funds/qc.py       # data/processed/funds.parquet -> docs/data_quality.md
+uv run python src/funds/train.py    # панель -> модели -> models/ + docs/ml_report.md
 ```
 
 `load.py` печатает краткую сводку: число строк и колонок по источникам, топ-10
